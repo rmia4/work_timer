@@ -2,6 +2,9 @@
 const DAY_MS = 24 * 60 * 60 * 1000;
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
 const RADIUS = 98;
+const THICKNESS = 12; // .clock-track의 stroke-width와 같다
+// 1분 같은 짧은 기록도 보이도록 하는 막대의 최소 길이(반지름과 같은 단위). 바깥 줄에서 약 7분에 해당한다.
+const MIN_LENGTH = 3;
 const LANE_GAP = 15;
 const GUIDE_RADIUS = RADIUS - LANE_GAP * 2;
 const LABEL_RADIUS = RADIUS - LANE_GAP * 3;
@@ -93,20 +96,41 @@ function el(name, attrs, parent) {
   return node;
 }
 
+const point = (radius, angle) => `${120 + Math.cos(angle) * radius} ${120 + Math.sin(angle) * radius}`;
+
+// 웹앱 shared/clock-arc.ts와 같은 막대(둥근 띠) 도형이다. 둥근 끝을 막대 안쪽에 그려 양 끝이 실제 시작·종료 시각에 닿는다.
+// 짧은 막대는 길이에 맞춰 덜 둥글어진다.
+// 최소 길이보다 짧으면 시작 시각부터 최소 길이로 그리고, 자정을 넘으면 자정에서 끝나게 당긴다.
+export function clockArcPath(startRatio, durationRatio, radius) {
+  const day = Math.PI * 2;
+  const sweep = Math.max(durationRatio * day, MIN_LENGTH / radius);
+  const start = Math.min(startRatio * day, day - sweep) - Math.PI / 2;
+  const half = THICKNESS / 2;
+  const cap = Math.min(half, (sweep * radius) / 2);
+  const from = start + cap / radius;
+  const to = start + sweep - cap / radius;
+  const large = to - from > Math.PI ? 1 : 0;
+  const outer = radius + half;
+  const inner = radius - half;
+  const degrees = (angle) => (angle * 180) / Math.PI;
+  return [
+    `M${point(outer, from)}`,
+    `A${outer} ${outer} 0 ${large} 1 ${point(outer, to)}`,
+    `A${half} ${cap} ${degrees(to)} 0 1 ${point(inner, to)}`,
+    `A${inner} ${inner} 0 ${large} 0 ${point(inner, from)}`,
+    `A${half} ${cap} ${degrees(from)} 0 1 ${point(outer, from)}`,
+    "Z",
+  ].join("");
+}
+
 export function drawClock(svg, segments, now) {
   svg.replaceChildren();
   el("circle", { class: "clock-track", cx: 120, cy: 120, r: RADIUS }, svg);
   for (const s of segments) {
-    const r = Math.max(44, RADIUS - s.lane * LANE_GAP);
-    const c = 2 * Math.PI * r;
-    const arc = el("circle", {
+    const arc = el("path", {
       class: "clock-segment",
-      cx: 120,
-      cy: 120,
-      r,
-      stroke: s.color,
-      "stroke-dasharray": `${s.durationRatio * c} ${c}`,
-      "stroke-dashoffset": -s.startRatio * c,
+      d: clockArcPath(s.startRatio, s.durationRatio, Math.max(44, RADIUS - s.lane * LANE_GAP)),
+      color: s.color,
     }, svg);
     arc.dataset.task = s.task.id;
     // 일시정지로 나뉜 작업은 이 구간의 시간과 누적 시간을 함께 보여 준다.
