@@ -167,6 +167,25 @@ export function useWorkspace() {
       request.current++;
     };
   }, [load]);
+  // 화면을 열 때, 그리고 계속 열어 두면 화면이 보이는 동안 하루에 한 번 로그인 세션을 연장한다.
+  // 실패해도 넘어간다. 로그인이 끝났는지는 load가 확인한다.
+  useEffect(() => {
+    let last = 0;
+    const renew = () => {
+      if (document.hidden || Date.now() - last < 24 * 60 * 60 * 1000) return;
+      last = Date.now();
+      fetch("/api/auth", { method: "PATCH" }).catch(() => {
+        last = 0;
+      });
+    };
+    renew();
+    const id = setInterval(renew, 60 * 60 * 1000);
+    document.addEventListener("visibilitychange", renew);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", renew);
+    };
+  }, []);
   // 화면 시계는 탭이 보일 때만 돈다. 탭 제목은 아래 별도 타이머가 갱신한다.
   useEffect(() => {
     const tick = () => setNow(Date.now());

@@ -98,7 +98,7 @@ export async function DELETE(req: Request) {
     return json({ error: "로그아웃하지 못했습니다. 다시 시도해 주세요." }, 503);
   }
 }
-// 슬라이딩 만료: 남은 기간이 절반 이하인 세션을 지금부터 SESSION_SECONDS 뒤로 늘리고 쿠키를 다시 내려 준다(앱을 열 때 부른다).
+// 슬라이딩 만료: 남은 기간이 절반 이하인 세션을 지금부터 SESSION_SECONDS 뒤로 늘리고 쿠키를 다시 내려 준다(웹·확장·모바일 앱을 열 때 부른다).
 export async function PATCH(req: Request) {
   if (!trustedOrigin(req)) return json({ error: "허용되지 않은 요청입니다." }, 403);
   const token = sessionToken(req);
