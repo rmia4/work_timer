@@ -85,22 +85,21 @@ h2 {
   margin-top: 8px;
   overflow: visible;
 }
-.clock-track,
-.clock-segment {
-  fill: none;
-  stroke-width: 12;
-}
 .clock-track {
   fill: var(--bg);
   stroke: var(--line);
+  stroke-width: 12;
 }
+/* 투명 테두리는 짧은 막대에도 커서를 올리기 쉽게 하고, 강조할 때 막대와 같은 색으로 칠해 두껍게 보이게 한다. */
 .clock-segment {
-  transform: rotate(-90deg);
-  transform-origin: 120px 120px;
-  stroke-linecap: round;
+  fill: currentColor;
+  stroke: transparent;
+  stroke-width: 4;
+  stroke-linejoin: round;
+  pointer-events: all;
 }
 .clock-segment.is-active {
-  stroke-width: 16;
+  stroke: currentColor;
 }
 /* 구간에 커서를 올리면 바로 뜨는 검정 툴팁 */
 .clock-tip {
