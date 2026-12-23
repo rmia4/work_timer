@@ -1,6 +1,6 @@
 const encoder = new TextEncoder();
 export const COOKIE = "__Host-work_session";
-export const SESSION_SECONDS = 7 * 24 * 60 * 60;
+export const SESSION_SECONDS = 30 * 24 * 60 * 60;
 export const MIN_PASSWORD_LENGTH = 8;
 export const MAX_PASSWORD_LENGTH = 128;
 const USERNAME_PATTERN = /^[a-z0-9_]{4,20}$/;

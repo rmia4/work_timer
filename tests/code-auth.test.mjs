@@ -235,24 +235,27 @@ test("password auth: wrong password, secure session, old records, expiry, logout
     ).status,
     403,
   );
-  // 세션 연장: 남은 기간이 절반을 넘으면 그대로 두고, 절반 이하면 7일로 늘리고 쿠키를 다시 준다.
+  // 세션 연장: 남은 기간이 절반을 넘으면 그대로 두고, 절반 이하면 30일로 늘리고 쿠키를 다시 준다.
   const renew = (headers = mobile) =>
     auth.PATCH(new Request(env.APP_ORIGIN + "/api/auth", { method: "PATCH", headers }));
   const sessionHash = await helpers.hashToken(cookie.match(/=([a-f0-9]{64})/)[1]);
   let renewed = await renew();
   assert.equal(renewed.status, 200);
   assert.equal(renewed.headers.get("set-cookie"), null);
-  db.prepare("UPDATE code_sessions SET expires=? WHERE token_hash=?").run(
-    Date.now() + 60_000,
-    sessionHash,
-  );
-  renewed = await renew();
-  assert.equal(renewed.status, 200);
-  assert.match(renewed.headers.get("set-cookie"), /Max-Age=604800/);
-  assert.ok(
-    db.prepare("SELECT expires FROM code_sessions WHERE token_hash=?").get(sessionHash).expires >
-      Date.now() + 6 * 86400_000,
-  );
+  // 7일은 유지 기간이 7일이던 때 로그인한 세션에 남을 수 있는 가장 긴 기간이다.
+  for (const left of [60_000, 7 * 86400_000]) {
+    db.prepare("UPDATE code_sessions SET expires=? WHERE token_hash=?").run(
+      Date.now() + left,
+      sessionHash,
+    );
+    renewed = await renew();
+    assert.equal(renewed.status, 200);
+    assert.match(renewed.headers.get("set-cookie"), /Max-Age=2592000/);
+    assert.ok(
+      db.prepare("SELECT expires FROM code_sessions WHERE token_hash=?").get(sessionHash).expires >
+        Date.now() + 29 * 86400_000,
+    );
+  }
   assert.equal((await renew({ cookie, origin: "https://evil.test" })).status, 403);
   assert.equal((await renew({ ...mobile, cookie: cookie.replace(/=./, "=z") })).status, 401);
   assert.equal(
