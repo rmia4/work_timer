@@ -1059,3 +1059,6 @@ if (first === "memo" ? cachedMemos : cachedTasks) {
 memoBoard.show(undefined, cachedMemos);
 render();
 load();
+// 팝업을 열 때마다 로그인 세션을 연장한다(남은 기간이 절반 이하일 때만 서버가 늘린다). 팝업이 바로 닫혀도 끝나게 keepalive로 보낸다.
+// 실패해도 넘어간다. 로그인이 끝났는지는 load가 확인한다.
+call("/api/auth", { method: "PATCH", body: {}, keepalive: true }).catch(() => {});
