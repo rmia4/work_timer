@@ -40,8 +40,7 @@ function drawn(startMinute, minutes, radius) {
 test("막대의 양 끝은 둥근 끝까지 포함해 실제 시작·종료 시각과 같다", () => {
   for (const radius of [98, 83])
     for (const [start, minutes] of [
-      [540, 1],
-      [540, 5],
+      [540, 10],
       [540, 28],
       [540, 180],
       [60, 1000],
@@ -57,8 +56,22 @@ test("막대의 양 끝은 둥근 끝까지 포함해 실제 시작·종료 시�
 
 test("긴 막대는 두께의 절반만큼, 짧은 막대는 길이의 절반만큼만 둥글다", () => {
   assert.equal(drawn(540, 180, 98).cap, THICKNESS / 2);
-  const short = (5 / DAY) * 2 * Math.PI * 98;
-  assert.ok(Math.abs(drawn(540, 5, 98).cap - short / 2) < 1e-9);
+  const short = (10 / DAY) * 2 * Math.PI * 98;
+  assert.ok(Math.abs(drawn(540, 10, 98).cap - short / 2) < 1e-9);
+});
+
+test("아주 짧은 막대는 시작 시각부터 최소 길이로 그리고 자정을 넘지 않는다", () => {
+  for (const radius of [98, 83]) {
+    const min = (3 / (2 * Math.PI * radius)) * DAY;
+    for (const minutes of [0.1, 1, 5]) {
+      const arc = drawn(540, minutes, radius);
+      assert.ok(distance(arc.start, 540) < 0.01, `시작 ${arc.start}`);
+      assert.ok(distance(arc.end, 540 + min) < 0.01, `끝 ${arc.end}`);
+    }
+    const last = drawn(DAY - 1, 1, radius);
+    assert.ok(distance(last.start, DAY - min) < 0.01, `시작 ${last.start}`);
+    assert.ok(distance(last.end, 0) < 0.01, `끝 ${last.end}`);
+  }
 });
 
 test("하루를 꽉 채운 막대는 자정에서 만나고 넘어가지 않는다", () => {
