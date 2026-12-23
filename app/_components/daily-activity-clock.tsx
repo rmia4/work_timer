@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type PointerEvent } from "react";
+import { clockArcPath } from "@/shared/clock-arc";
 import StatsDialog from "./stats-dialog";
 
 type ActivityTask = {
@@ -36,6 +37,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
 const HAND_UPDATE_MS = 5 * 60 * 1000;
 const RADIUS = 98;
+const THICKNESS = 12; // .day-clock-track의 stroke-width와 같다
 const LANE_GAP = 15;
 const GUIDE_RADIUS = RADIUS - LANE_GAP * 2;
 const LABEL_RADIUS = RADIUS - LANE_GAP * 3;
@@ -174,7 +176,7 @@ export default function DailyActivityClock({
   const handX = 120 + Math.cos(handAngle) * handLength;
   const handY = 120 + Math.sin(handAngle) * handLength;
 
-  function showPointerTooltip(event: PointerEvent<SVGCircleElement>, segment: Segment) {
+  function showPointerTooltip(event: PointerEvent<SVGPathElement>, segment: Segment) {
     const svg = event.currentTarget.ownerSVGElement;
     if (!svg) return;
     const bounds = svg.getBoundingClientRect();
@@ -216,35 +218,32 @@ export default function DailyActivityClock({
       <div className="day-clock-wrap">
         <svg className="day-clock" viewBox="0 0 240 240" role="img">
           <circle className="day-clock-track" cx="120" cy="120" r={RADIUS} />
-          {segments.map((segment) => {
-            const radius = segmentRadius(segment.lane);
-            const circumference = 2 * Math.PI * radius;
-            return (
-              <circle
-                key={segment.key}
-                className={
-                  tooltip?.segment.id === segment.id
-                    ? "day-clock-segment is-related"
-                    : "day-clock-segment"
-                }
-                cx="120"
-                cy="120"
-                r={radius}
-                pathLength={circumference}
-                stroke={segment.color}
-                strokeDasharray={`${segment.durationRatio * circumference} ${circumference}`}
-                strokeDashoffset={-segment.startRatio * circumference}
-                data-task-id={segment.id}
-                tabIndex={0}
-                aria-label={`${segment.title}, ${timeFormatter.format(segment.start)}부터 ${timeFormatter.format(segment.end)}까지`}
-                onPointerEnter={(event) => showPointerTooltip(event, segment)}
-                onPointerMove={(event) => showPointerTooltip(event, segment)}
-                onPointerLeave={() => setTooltip(null)}
-                onFocus={() => showFocusedTooltip(segment)}
-                onBlur={() => setTooltip(null)}
-              />
-            );
-          })}
+          {segments.map((segment) => (
+            <path
+              key={segment.key}
+              className={
+                tooltip?.segment.id === segment.id
+                  ? "day-clock-segment is-related"
+                  : "day-clock-segment"
+              }
+              d={clockArcPath(
+                segment.startRatio,
+                segment.durationRatio,
+                segmentRadius(segment.lane),
+                THICKNESS,
+                120,
+              )}
+              color={segment.color}
+              data-task-id={segment.id}
+              tabIndex={0}
+              aria-label={`${segment.title}, ${timeFormatter.format(segment.start)}부터 ${timeFormatter.format(segment.end)}까지`}
+              onPointerEnter={(event) => showPointerTooltip(event, segment)}
+              onPointerMove={(event) => showPointerTooltip(event, segment)}
+              onPointerLeave={() => setTooltip(null)}
+              onFocus={() => showFocusedTooltip(segment)}
+              onBlur={() => setTooltip(null)}
+            />
+          ))}
           <g className="day-clock-guide" aria-hidden="true">
             <circle className="day-clock-guide-track" cx="120" cy="120" r={GUIDE_RADIUS} />
             {THREE_HOUR_MARKS.map(({ hour, angle }) => (
