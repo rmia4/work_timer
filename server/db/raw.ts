@@ -112,5 +112,11 @@ export function database() {
       const results = await sql.transaction(statements.map((statement) => statement.toQuery()));
       return results.map((rows, index) => statements[index].batchResult(rows as Row[]));
     },
+    // 여러 조회를 읽기 전용 트랜잭션 하나로 실행해 모두 같은 시점의 행을 돌려준다. 값은 드라이버가 준 그대로다(bigint는 문자열).
+    snapshot: async (texts: string[]) =>
+      (await sql.transaction(
+        texts.map((text) => sql.query(text)),
+        { isolationLevel: "RepeatableRead", readOnly: true },
+      )) as Row[][],
   };
 }

@@ -121,6 +121,15 @@ Work Timer는 원격 MCP 서버(`<APP_ORIGIN>/api/mcp`)를 제공합니다. Clau
 - **크롬 확장:** 툴바 팝업에서 타이머 시작·일시정지·종료, 일지·메모·요약을 다룹니다. [Chrome 웹 스토어](https://chromewebstore.google.com/detail/work-timer/jmjmjgjgfoohdccinophdpejdobhnfoi)에서 설치합니다. 코드는 이 저장소의 `extensions/*` 브랜치에 있습니다.
 - **Android 앱:** 원스토어로 배포합니다. [원스토어 앱 페이지](https://m.onestore.co.kr/v2/ko-kr/app/0001011397)에서 설치합니다. 코드는 [rmia4/work_timer_mobile](https://github.com/rmia4/work_timer_mobile)에 있습니다.
 
+## 관리자 페이지
+
+`/admin`은 앱 어디에서도 링크하지 않으며 주소를 직접 입력해야 열리는 조회 전용 화면입니다.
+
+- **권한:** 환경 변수 `ADMIN_USERNAMES`(쉼표로 여러 개)에 적은 아이디로 먼저 로그인한 뒤 엽니다. 로그인하지 않았거나 다른 계정이면 404를 표시하고, 변수가 없으면 아무도 열 수 없습니다. 아직 가입하지 않은 아이디를 적으면 다른 사람이 그 아이디로 가입해 권한을 얻을 수 있으므로 이미 있는 계정만 적습니다.
+- **통계:** 전체·활동 사용자, 업무 기록과 총시간, 메모, 측정 중인 작업, AI 앱 연결 수와 최근 30일 일별 업무 기록 수
+- **사용자:** 아이디·상태·가입일 목록. 업무 기록과 메모 내용은 표시하지 않습니다.
+- **DB 백업:** 전체 테이블을 같은 시점의 복원용 SQL 파일로 내려받습니다. 비밀번호 해시와 모든 사용자의 기록이 들어 있으므로 안전한 곳에 보관합니다. 복원할 때는 새 DB에 스키마를 적용한 뒤(아래 **새 Neon DB 준비**) 파일을 실행합니다.
+
 ## 로컬 실행
 
 Node.js 22.13 이상과 `package.json`에 선언된 pnpm 버전을 사용합니다.
@@ -182,6 +191,8 @@ pnpm format:check
 DATABASE_URL_POOLED="Neon pooler connection string"
 APP_ORIGIN="https://your-domain.example"
 ```
+
+관리자 페이지를 쓰려면 `ADMIN_USERNAMES`에 관리자 아이디를 추가합니다.
 
 `APP_ORIGIN`은 실제 HTTPS Origin과 정확히 일치해야 하며 마지막에 `/`를 붙이지 않습니다. Vercel 배포는 저장소 관리자가 직접 수행합니다.
 
